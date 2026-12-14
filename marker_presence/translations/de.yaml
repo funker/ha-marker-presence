@@ -1,0 +1,30 @@
+configuration:
+  camera:
+    name: Kamera
+    description: Kamera-Entity für die Schnappschüsse, z. B. camera.haustuer.
+  interval:
+    name: Scan-Intervall (Sekunden)
+    description: Sekunden zwischen zwei Scans. 0 = nur auf Anforderung (Button, MQTT-Topic marker_presence/scan oder Web-Oberfläche).
+  absent_after:
+    name: Abwesend nach Fehlversuchen
+    description: Ein Marker gilt erst nach so vielen Scans in Folge ohne Treffer als weg (verhindert Fehlalarme, wenn jemand vorbeiläuft).
+  dictionary:
+    name: Marker-Wörterbuch
+    description: ArUco-Wörterbuch der gedruckten Marker. DICT_4X4_50 hat die größten Felder und funktioniert auf Entfernung am besten.
+  crop_x:
+    name: Erkennungsbereich X
+    description: Linker Rand des Erkennungsbereichs in Pixeln des vollen Schnappschusses.
+  crop_y:
+    name: Erkennungsbereich Y
+    description: Oberer Rand des Erkennungsbereichs in Pixeln.
+  crop_width:
+    name: Erkennungsbereich Breite
+    description: Breite in Pixeln, 0 = bis zum rechten Rand.
+  crop_height:
+    name: Erkennungsbereich Höhe
+    description: Höhe in Pixeln, 0 = bis zum unteren Rand.
+  markers:
+    name: Marker
+    description: Marker-ID und Name des Gegenstands, an dem er klebt. Pro Marker entsteht ein Binärsensor.
+  log_level:
+    name: Log-Level

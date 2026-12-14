@@ -1,0 +1,30 @@
+configuration:
+  camera:
+    name: Camera
+    description: Camera entity used for snapshots, e.g. camera.front_door.
+  interval:
+    name: Scan interval (seconds)
+    description: Seconds between scans. 0 = only on demand (button, MQTT topic marker_presence/scan or web UI).
+  absent_after:
+    name: Absent after misses
+    description: A marker is reported absent only after this many consecutive scans without it (avoids false alarms when someone walks by).
+  dictionary:
+    name: Marker dictionary
+    description: ArUco dictionary of the printed markers. DICT_4X4_50 has the biggest cells and works best at a distance.
+  crop_x:
+    name: Detection area X
+    description: Left edge of the detection area in pixels of the full snapshot.
+  crop_y:
+    name: Detection area Y
+    description: Top edge of the detection area in pixels.
+  crop_width:
+    name: Detection area width
+    description: Width in pixels, 0 = up to the right edge.
+  crop_height:
+    name: Detection area height
+    description: Height in pixels, 0 = up to the bottom edge.
+  markers:
+    name: Markers
+    description: Marker ID and the name of the object it is attached to. One binary sensor is created per marker.
+  log_level:
+    name: Log level

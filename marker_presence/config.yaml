@@ -1,0 +1,50 @@
+name: Marker Presence
+version: "0.1.0"
+slug: marker_presence
+description: Detects objects (e.g. trash bins) by printed ArUco markers in camera snapshots and reports them via MQTT.
+url: https://github.com/funker/ha-marker-presence
+arch:
+  - amd64
+  - aarch64
+init: false
+startup: application
+boot: auto
+homeassistant_api: true
+services:
+  - mqtt:need
+ingress: true
+ingress_port: 8099
+panel_icon: mdi:qrcode-scan
+panel_title: Marker Presence
+stage: experimental
+options:
+  camera: camera.haustuer_snapshots_main
+  interval: 600
+  absent_after: 2
+  dictionary: DICT_4X4_50
+  crop_x: 1500
+  crop_y: 1000
+  crop_width: 800
+  crop_height: 650
+  markers:
+    - id: 1
+      name: Restmüll
+    - id: 2
+      name: Bio
+    - id: 3
+      name: Wertstoff
+    - id: 4
+      name: Papier
+schema:
+  camera: str
+  interval: int(0,86400)
+  absent_after: int(1,20)
+  dictionary: list(DICT_4X4_50|DICT_5X5_100|DICT_6X6_250|DICT_APRILTAG_36h11)
+  crop_x: int(0,)
+  crop_y: int(0,)
+  crop_width: int(0,)
+  crop_height: int(0,)
+  markers:
+    - id: int(0,999)
+      name: str
+  log_level: list(debug|info|warning|error)?
