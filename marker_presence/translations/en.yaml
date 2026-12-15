@@ -26,6 +26,9 @@ configuration:
   upscale:
     name: Upscale factor
     description: Extra detection pass on the area enlarged by this factor; finds small or tilted markers. 1 = off.
+  require_any_marker:
+    name: Require any marker
+    description: If no configured marker is visible at all (darkness, fog, blocked camera), the scan is treated as not usable and all states are kept. Turn off if all objects may be away at the same time.
   markers:
     name: Markers
     description: Marker ID and the name of the object it is attached to. One binary sensor is created per marker.

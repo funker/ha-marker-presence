@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.0
+
+- Scans without any visible marker (e.g. darkness) no longer turn markers absent;
+  states are kept (option `require_any_marker`, default on).
+- New diagnostic sensor `binary_sensor.marker_presence_image_usable`.
+
 ## 0.3.0
 
 - Detection area can be drawn with the mouse on the preview in the web UI and is

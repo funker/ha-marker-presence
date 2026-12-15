@@ -161,6 +161,7 @@ class App:
         self.present = {mid: None for mid in self.markers}
         self.last_seen: dict[int, str | None] = {mid: None for mid in self.markers}
         self.last_scan: str | None = None
+        self.usable: bool | None = None
         self.last_error: str | None = None
         self.images: dict[str, bytes] = {}
         self.client: mqtt.Client | None = None
@@ -198,6 +199,20 @@ class App:
                 "device_class": "timestamp",
                 "entity_category": "diagnostic",
                 "availability_topic": avail,
+                "device": DEVICE,
+            }),
+            retain=True,
+        )
+        c.publish(
+            f"homeassistant/binary_sensor/{PREFIX}_usable/config",
+            json.dumps({
+                "name": "Image usable",
+                "unique_id": f"{PREFIX}_usable",
+                "default_entity_id": f"binary_sensor.{PREFIX}_image_usable",
+                "state_topic": self.topic("usable"),
+                "entity_category": "diagnostic",
+                "availability_topic": avail,
+                "icon": "mdi:image-check",
                 "device": DEVICE,
             }),
             retain=True,
@@ -265,11 +280,19 @@ class App:
             unknown = found - set(self.markers)
             if unknown:
                 log.info("Unconfigured marker ids seen: %s", sorted(unknown))
+            # A scan in which no configured marker is visible at all (darkness, fog, camera
+            # blocked) says nothing about single markers: keep their state unchanged.
+            usable = bool(found & set(self.markers)) or not self.opts.get("require_any_marker", True)
+            self.usable = usable
+            if self.client:
+                self.client.publish(self.topic("usable"), "ON" if usable else "OFF", retain=True)
             for mid in self.markers:
                 if mid in found:
                     self.misses[mid] = 0
                     self.present[mid] = True
                     self.last_seen[mid] = now
+                elif not usable:
+                    pass
                 else:
                     self.misses[mid] += 1
                     # Debounce: only absent after N consecutive misses (people walking by etc.)
@@ -334,7 +357,8 @@ td,th{{padding:4px 10px;border-bottom:1px solid #ddd;text-align:left}}.on{{color
 .off{{color:#b42318;font-weight:600}}.err{{color:#b42318}}img{{max-width:100%;border:1px solid #ccc;margin:6px 0}}
 button{{padding:6px 14px}}</style></head><body>
 <h2>Marker Presence</h2>
-<p>Camera <code>{self.opts['camera']}</code> · last scan {self.last_scan or '–'} ·
+<p>Camera <code>{self.opts['camera']}</code> · last scan {self.last_scan or '–'}
+{'' if self.usable is not False else "· <span class='off'>image not usable (no marker visible), states kept</span>"} ·
 <form method="post" action="scan" style="display:inline"><button>Scan now</button></form></p>{err}
 <table><tr><th>ID</th><th>Name</th><th>State</th><th>Last seen</th><th>Marker</th></tr>{rows}</table>
 <h3>Detection area</h3><img src="crop.jpg?{stamp}" alt="no scan yet">

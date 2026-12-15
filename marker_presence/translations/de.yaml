@@ -26,6 +26,9 @@ configuration:
   upscale:
     name: Vergrößerung
     description: Zusätzlicher Durchlauf mit um diesen Faktor vergrößertem Bereich; findet kleine oder schräge Marker. 1 = aus.
+  require_any_marker:
+    name: Mindestens ein Marker nötig
+    description: Ist gar kein Marker sichtbar (Dunkelheit, Nebel, verdeckte Kamera), gilt der Scan als nicht auswertbar und alle Zustände bleiben. Ausschalten, wenn alle Gegenstände gleichzeitig weg sein können.
   markers:
     name: Marker
     description: Marker-ID und Name des Gegenstands, an dem er klebt. Pro Marker entsteht ein Binärsensor.
