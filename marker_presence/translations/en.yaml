@@ -23,6 +23,9 @@ configuration:
   crop_height:
     name: Detection area height
     description: Height in pixels, 0 = up to the bottom edge.
+  upscale:
+    name: Upscale factor
+    description: Extra detection pass on the area enlarged by this factor; finds small or tilted markers. 1 = off.
   markers:
     name: Markers
     description: Marker ID and the name of the object it is attached to. One binary sensor is created per marker.

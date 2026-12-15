@@ -23,6 +23,9 @@ configuration:
   crop_height:
     name: Erkennungsbereich Höhe
     description: Höhe in Pixeln, 0 = bis zum unteren Rand.
+  upscale:
+    name: Vergrößerung
+    description: Zusätzlicher Durchlauf mit um diesen Faktor vergrößertem Bereich; findet kleine oder schräge Marker. 1 = aus.
   markers:
     name: Marker
     description: Marker-ID und Name des Gegenstands, an dem er klebt. Pro Marker entsteht ein Binärsensor.

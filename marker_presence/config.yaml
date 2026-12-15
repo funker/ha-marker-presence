@@ -1,5 +1,5 @@
 name: Marker Presence
-version: "0.1.1"
+version: "0.2.0"
 slug: marker_presence
 description: Detects objects (e.g. trash bins) by printed ArUco markers in camera snapshots and reports them via MQTT.
 url: https://github.com/funker/ha-marker-presence
@@ -23,9 +23,10 @@ options:
   absent_after: 2
   dictionary: DICT_4X4_50
   crop_x: 1500
-  crop_y: 1000
-  crop_width: 800
+  crop_y: 850
+  crop_width: 0
   crop_height: 650
+  upscale: 2
   markers:
     - id: 1
       name: Restmüll
@@ -44,6 +45,7 @@ schema:
   crop_y: int(0,)
   crop_width: int(0,)
   crop_height: int(0,)
+  upscale: int(1,4)?
   markers:
     - id: int(0,999)
       name: str

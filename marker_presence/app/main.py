@@ -76,6 +76,13 @@ class Detector:
         dictionary = cv2.aruco.getPredefinedDictionary(getattr(cv2.aruco, opts["dictionary"]))
         params = cv2.aruco.DetectorParameters()
         params.cornerRefinementMethod = cv2.aruco.CORNER_REFINE_SUBPIX
+        # Tuned for small markers (20-40 px) seen at a distance through a fisheye lens.
+        params.adaptiveThreshWinSizeMin = 3
+        params.adaptiveThreshWinSizeMax = 53
+        params.adaptiveThreshWinSizeStep = 4
+        params.minMarkerPerimeterRate = 0.01
+        params.perspectiveRemovePixelPerCell = 8
+        params.perspectiveRemoveIgnoredMarginPerCell = 0.2
         self.dictionary = dictionary
         self.detector = cv2.aruco.ArucoDetector(dictionary, params)
         self.clahe = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8, 8))
@@ -102,12 +109,15 @@ class Detector:
         x, y, w, h = self.crop_box(img)
         roi = img[y : y + h, x : x + w]
         found: dict[int, np.ndarray] = {}
-        # Second pass with local contrast enhancement helps in dark IR night images.
-        for gray in (roi, self.clahe.apply(roi)):
-            corners, ids, _ = self.detector.detectMarkers(gray)
-            if ids is not None:
-                for c, i in zip(corners, ids.flatten()):
-                    found.setdefault(int(i), c)
+        # Passes: original and 2x upscaled (small, foreshortened markers), each also with
+        # local contrast enhancement (dark IR night images). Corners are kept in roi pixels.
+        for scale in (1, self.opts.get("upscale", 2)):
+            img = roi if scale == 1 else cv2.resize(roi, None, fx=scale, fy=scale, interpolation=cv2.INTER_CUBIC)
+            for gray in (img, self.clahe.apply(img)):
+                corners, ids, _ = self.detector.detectMarkers(gray)
+                if ids is not None:
+                    for c, i in zip(corners, ids.flatten()):
+                        found.setdefault(int(i), c / scale)
         annotated = cv2.cvtColor(roi, cv2.COLOR_GRAY2BGR)
         if found:
             cv2.aruco.drawDetectedMarkers(
