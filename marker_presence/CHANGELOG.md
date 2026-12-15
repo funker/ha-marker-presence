@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.0
+
+- Detection area can be drawn with the mouse on the preview in the web UI and is
+  saved to the app options (needs Supervisor API access).
+- New default: analyse the full image (all area options 0).
+- Fix: the full-frame preview showed the enlarged detection area instead of the whole image.
+
 ## 0.2.0
 
 - Better detection of small and tilted markers: tuned detector parameters and an

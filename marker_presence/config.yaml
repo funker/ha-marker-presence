@@ -1,5 +1,5 @@
 name: Marker Presence
-version: "0.2.0"
+version: "0.3.0"
 slug: marker_presence
 description: Detects objects (e.g. trash bins) by printed ArUco markers in camera snapshots and reports them via MQTT.
 url: https://github.com/funker/ha-marker-presence
@@ -10,6 +10,7 @@ init: false
 startup: application
 boot: auto
 homeassistant_api: true
+hassio_api: true
 services:
   - mqtt:need
 ingress: true
@@ -22,10 +23,10 @@ options:
   interval: 600
   absent_after: 2
   dictionary: DICT_4X4_50
-  crop_x: 1500
-  crop_y: 850
+  crop_x: 0
+  crop_y: 0
   crop_width: 0
-  crop_height: 650
+  crop_height: 0
   upscale: 2
   markers:
     - id: 1

@@ -11,8 +11,7 @@ Results show up in Home Assistant as binary sensors via MQTT discovery.
 ## Installation
 
 **From this repository:** Settings → Apps → App store → ⋮ → Repositories →
-add `https://github.com/funker/ha-marker-presence`.
-(While the repository is private, Home Assistant cannot read it. Use the local way below.)
+add `https://github.com/funker/ha-marker-presence`, then install "Marker Presence".
 
 **Local app (for testing):** copy the folder `marker_presence/` to `/addons/marker_presence/`
 on Home Assistant (Samba or SSH app), then App store → ⋮ → Check for updates.

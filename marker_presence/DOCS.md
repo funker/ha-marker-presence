@@ -29,9 +29,9 @@ Requires the Mosquitto broker app and the MQTT integration.
 
 ## Setting the detection area
 
-Open the web UI (sidebar "Marker Presence"). The full frame shows the detection area
-in orange. Adjust `crop_x`, `crop_y`, `crop_width`, `crop_height` in the configuration
-tab and restart the app.
+By default the whole image is analysed (about 1 s per scan). To limit it, open the web UI
+(sidebar "Marker Presence"), drag a rectangle on the full frame and press "Save area".
+"Use full image" resets it. The values are stored as `crop_*` options.
 
 ## Scanning at specific times
 

@@ -58,6 +58,17 @@ def supervisor_get(path: str) -> bytes:
         return resp.read()
 
 
+def supervisor_post(path: str, payload: dict) -> bytes:
+    req = urllib.request.Request(
+        f"http://supervisor{path}",
+        data=json.dumps(payload).encode(),
+        method="POST",
+        headers={"Authorization": f"Bearer {SUPERVISOR_TOKEN}", "Content-Type": "application/json"},
+    )
+    with urllib.request.urlopen(req, timeout=20) as resp:
+        return resp.read()
+
+
 def mqtt_settings() -> dict:
     if SUPERVISOR_TOKEN:
         return json.loads(supervisor_get("/services/mqtt"))["data"]
@@ -86,6 +97,7 @@ class Detector:
         self.dictionary = dictionary
         self.detector = cv2.aruco.ArucoDetector(dictionary, params)
         self.clahe = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8, 8))
+        self.frame_size: tuple[int, int] | None = None
 
     def snapshot(self) -> np.ndarray:
         if DEV_SNAPSHOT:
@@ -106,14 +118,15 @@ class Detector:
 
     def detect(self, img: np.ndarray):
         """Returns (found ids, annotated crop, full preview with crop box)."""
+        self.frame_size = (img.shape[1], img.shape[0])
         x, y, w, h = self.crop_box(img)
         roi = img[y : y + h, x : x + w]
         found: dict[int, np.ndarray] = {}
         # Passes: original and 2x upscaled (small, foreshortened markers), each also with
         # local contrast enhancement (dark IR night images). Corners are kept in roi pixels.
         for scale in (1, self.opts.get("upscale", 2)):
-            img = roi if scale == 1 else cv2.resize(roi, None, fx=scale, fy=scale, interpolation=cv2.INTER_CUBIC)
-            for gray in (img, self.clahe.apply(img)):
+            scaled = roi if scale == 1 else cv2.resize(roi, None, fx=scale, fy=scale, interpolation=cv2.INTER_CUBIC)
+            for gray in (scaled, self.clahe.apply(scaled)):
                 corners, ids, _ = self.detector.detectMarkers(gray)
                 if ids is not None:
                     for c, i in zip(corners, ids.flatten()):
@@ -244,6 +257,9 @@ class App:
                 return
             self.last_error = None
             self.last_scan = now
+            if annotated.shape[1] > 1280:  # keep the web UI light
+                k = 1280 / annotated.shape[1]
+                annotated = cv2.resize(annotated, None, fx=k, fy=k, interpolation=cv2.INTER_AREA)
             self.images["crop.jpg"] = cv2.imencode(".jpg", annotated)[1].tobytes()
             self.images["preview.jpg"] = cv2.imencode(".jpg", preview)[1].tobytes()
             unknown = found - set(self.markers)
@@ -283,6 +299,15 @@ class App:
             self.trigger.wait(interval if interval > 0 else None)
             self.trigger.clear()
 
+    def set_area(self, x: int, y: int, w: int, h: int):
+        """Changes the detection area from the web UI and stores it in the app options."""
+        self.opts.update(crop_x=max(0, x), crop_y=max(0, y), crop_width=max(0, w), crop_height=max(0, h))
+        if SUPERVISOR_TOKEN:
+            stored = {k: v for k, v in self.opts.items()}
+            supervisor_post("/addons/self/options", {"options": stored})
+        log.info("Detection area set to x=%s y=%s w=%s h=%s", x, y, w, h)
+        self.trigger.set()
+
     # ---------- Ingress web UI ----------
     def page(self) -> bytes:
         rows = "".join(
@@ -294,6 +319,13 @@ class App:
             for mid, name in self.markers.items()
         )
         err = f"<p class='err'>{self.last_error}</p>" if self.last_error else ""
+        fw, fh = self.detector.frame_size or (0, 0)
+        o = self.opts
+        area = (
+            "full image"
+            if not (o["crop_x"] or o["crop_y"] or o["crop_width"] or o["crop_height"])
+            else f"x={o['crop_x']}, y={o['crop_y']}, width={o['crop_width'] or 'to edge'}, height={o['crop_height'] or 'to edge'}"
+        )
         stamp = int(time.time())
         return f"""<!doctype html><html><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>Marker Presence</title>
@@ -306,7 +338,24 @@ button{{padding:6px 14px}}</style></head><body>
 <form method="post" action="scan" style="display:inline"><button>Scan now</button></form></p>{err}
 <table><tr><th>ID</th><th>Name</th><th>State</th><th>Last seen</th><th>Marker</th></tr>{rows}</table>
 <h3>Detection area</h3><img src="crop.jpg?{stamp}" alt="no scan yet">
-<h3>Full frame (orange = detection area)</h3><img src="preview.jpg?{stamp}" alt="no scan yet">
+<h3>Full frame (orange = detection area)</h3>
+<p>Drag a rectangle on the image to set the detection area, then save. Current: {area}</p>
+<div id="wrap" style="position:relative;display:inline-block;max-width:100%">
+<img id="pv" src="preview.jpg?{stamp}" alt="no scan yet" style="display:block">
+<div id="sel" style="position:absolute;border:2px dashed #1f6feb;display:none;pointer-events:none"></div></div>
+<p><button id="save" disabled>Save area</button> <button id="full">Use full image</button> <span id="msg"></span></p>
+<script>
+const FW={fw},FH={fh};let a=null,s=null;const pv=document.getElementById('pv'),sel=document.getElementById('sel');
+function pos(e){{const r=pv.getBoundingClientRect();return [Math.max(0,Math.min(e.clientX-r.left,r.width)),Math.max(0,Math.min(e.clientY-r.top,r.height))];}}
+pv.addEventListener('mousedown',e=>{{e.preventDefault();a=pos(e);s=null;}});
+window.addEventListener('mousemove',e=>{{if(!a)return;const b=pos(e);s=[Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.abs(b[0]-a[0]),Math.abs(b[1]-a[1])];
+Object.assign(sel.style,{{display:'block',left:s[0]+'px',top:s[1]+'px',width:s[2]+'px',height:s[3]+'px'}});}});
+window.addEventListener('mouseup',()=>{{a=null;document.getElementById('save').disabled=!(s&&s[2]>10&&s[3]>10);}});
+function send(v){{fetch('area',{{method:'POST',headers:{{'Content-Type':'application/json'}},body:JSON.stringify(v)}})
+.then(r=>{{document.getElementById('msg').textContent=r.ok?'Saved, scanning…':'Error '+r.status;if(r.ok)setTimeout(()=>location.reload(),4000);}});}}
+document.getElementById('save').onclick=()=>{{const k=FW/pv.getBoundingClientRect().width;send({{x:Math.round(s[0]*k),y:Math.round(s[1]*k),w:Math.round(s[2]*k),h:Math.round(s[3]*k)}});}};
+document.getElementById('full').onclick=()=>send({{x:0,y:0,w:0,h:0}});
+</script>
 </body></html>""".encode()
 
     def serve(self):
@@ -347,7 +396,18 @@ button{{padding:6px 14px}}</style></head><body>
             def do_POST(self):
                 if not self.allowed():
                     return
-                if self.path.split("?")[0].endswith("/scan"):
+                path = self.path.split("?")[0]
+                if path.endswith("/area"):
+                    try:
+                        body = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))))
+                        app.set_area(*(int(body[k]) for k in ("x", "y", "w", "h")))
+                    except Exception as err:
+                        log.error("Setting area failed: %s", err)
+                        self.send(str(err).encode(), "text/plain", 400)
+                        return
+                    self.send(b"ok", "text/plain")
+                    return
+                if path.endswith("/scan"):
                     app.trigger.set()
                     time.sleep(3)
                 self.send_response(303)
