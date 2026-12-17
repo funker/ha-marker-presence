@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.1
+
+- Fix: after a restart without any visible marker (e.g. at night) all markers were
+  published as absent. Their retained state is now kept until a usable scan.
+- Default `absent_after` raised to 3 (fewer short false "absent" states).
+
 ## 0.4.0
 
 - Scans without any visible marker (e.g. darkness) no longer turn markers absent;

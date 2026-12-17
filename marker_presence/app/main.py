@@ -298,7 +298,8 @@ class App:
                     # Debounce: only absent after N consecutive misses (people walking by etc.)
                     if self.misses[mid] >= self.opts["absent_after"] or self.present[mid] is None:
                         self.present[mid] = False
-                if self.client:
+                if self.client and self.present[mid] is not None:
+                    # None = unknown since start (e.g. restarted in the dark): keep the retained state.
                     self.client.publish(self.topic(mid, "state"), "ON" if self.present[mid] else "OFF", retain=True)
                     self.client.publish(
                         self.topic(mid, "attributes"),
